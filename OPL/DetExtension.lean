@@ -39,52 +39,12 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Linarith
 import OPL.Statements
+import OPL.Complement
 import OPL.MaxLang
 
 namespace OPL
 
 variable {α Q : Type}
-
-/-! +++++ ## A deterministic OPA has at most one run -/
-
-/-- +++++ In a deterministic OPA a configuration has at most one successor: the
-matrix decides whether the move is a push, a shift or a pop, and each
-transition has one result. -/
--- c ⊢ d  and  c ⊢ d'   ⟹   d = d'
-theorem Deterministic.step_unique {A : OPA α Q} (hA : Deterministic A) :
-    Relator.RightUnique (Step A) := by
-  intro c d d' h h'
-  -- the cell is the same, so the move is of the same kind; then the transition is unique
-  cases h with
-  | push hM hp =>
-    cases h' with  -- h is a push
-    -- h' is a push too: δ_push gives one state
-    | push _ hp' => rw [(hA.det_push _ _).unique hp hp']
-    | shift hM' _ => cases hM.symm.trans hM'  -- h' is a shift: the cell would be ⋖ and ≐
-    | pop hM' _ => cases hM.symm.trans hM'  -- h' is a pop: the cell would be ⋖ and ⋗
-  -- shift and pop: as for push
-  | shift hM hs =>
-    cases h' with
-    | push hM' _ => cases hM.symm.trans hM'
-    | shift _ hs' => rw [(hA.det_shift _ _).unique hs hs']
-    | pop hM' _ => cases hM.symm.trans hM'
-  | pop hM hp =>
-    cases h' with
-    | push hM' _ => cases hM.symm.trans hM'
-    | shift hM' _ => cases hM.symm.trans hM'
-    | pop _ hp' => rw [(hA.det_pop _ _).unique hp hp']
-
-/-- +++++ In a deterministic OPA, two runs from the same configuration to the end
-of the input, with the stack emptied, end in the same state. -/
--- c ⊢* ⟨⊥, qf, #⟩  and  c ⊢* ⟨⊥, qf', #⟩   ⟹   qf = qf'
-theorem Deterministic.steps_unique {A : OPA α Q} (hA : Deterministic A) {c : Config α Q}
-    {qf qf' : Q} (h : Steps A c ⟨[], qf, []⟩) (h' : Steps A c ⟨[], qf', []⟩) : qf = qf' := by
-  -- one run is the beginning of the other, and no move follows the end
-  rcases Relation.ReflTransGen.total_of_right_unique hA.step_unique h h' with h₁ | h₁
-  · cases steps_nil_nil h₁  -- the run that comes after the end has no moves: same state
-    rfl
-  · cases steps_nil_nil h₁
-    rfl
 
 /-- +++++ The universal automaton is deterministic. -/
 theorem univOPA_deterministic (Γ : OPAlphabet α) : Deterministic (univOPA Γ) where

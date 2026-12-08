@@ -17,6 +17,8 @@ A Lean 4 / Mathlib formalization of operator precedence languages (OPL).
 | `Forcing` | the matrix forces the moves |
 | `MaxLang` | on compatible words a run is never stuck |
 | `ExtendMatrix` | extension of the matrix |
+| `Determinization` | Sec. I.2.2: the deterministic automaton Ã, Lemmas I.2.5 and I.2.6, Theorem I.2.4 |
+| `Complement` | a deterministic OPA has one run; exchanging the final states |
 | `Statements` | the statements of the paper, put together |
 | `Counterexamples` | infinite alphabets |
 | `DetExtension`, `DetUpper` | lower and upper bound |
@@ -36,9 +38,10 @@ that are not here.
 | 5 | The top of the stack is the head of the list | Only notation: in the paper the top is on the right. | `Automaton` |
 | 6 | The final `#` is not in the input: the end of the word stands for it | Configurations without `#`, or with `#` in the middle, do not exist. | `Automaton` |
 | 7 | An OPL is recognized with finitely many states | Def. I.2.1 only says "a set of states". With infinitely many, a state could store the whole word: over one letter with a total matrix, every language would be an OPL. | `Automaton` |
+| 8 | The deterministic automaton Ã of Theorem I.2.4 is defined, not only said to exist | Lemmas I.2.5 and I.2.6 speak of Ã, so it has to be there to state them. | `Determinization` |
+| 9 | States are counted only in Theorem I.2.4, with `Fintype.card` | Elsewhere a finite set of states is enough (7). The count is exact: 2^(s(s+1)). | `Determinization` |
 | 14 | M₁ ∪ M₂ takes the cell of M₁ where it is defined, otherwise that of M₂ | A cell cannot hold two relations (2), so a union with conflicts cannot be written. For compatible matrices, the only case used, it is the union of the paper. | `Statements` |
 | 17 | A support carries the precedences of its chain, but does not require M(a, b) ≠ ∅ for the outer symbols a, b | Transitions alone are not enough: an automaton may have those for `n n` and reject it, because M(n, n) = ∅. The outer cell is left out because no move over the body reads it. | `Automaton` |
-| 18 | In Def. I.1.6(ii) the symbols a₀ and aₙ₊₁ are those next to the body in `#w#` | If they were arbitrary, the condition would be stronger than the paper's: a word could be incompatible because of symbols that do not occur in it. | `Alphabet` |
 | 22 | The alphabet is finite only in the statements that need it | It is needed to extend the matrix, because the state records letters, and hence for the union, which is false over an infinite alphabet. The intersection over M₁ ∩ M₂ does not need it. | `Statements` |
 | 23 | The product automaton runs over M₁ ∩ M₂ | Over M₁ ∪ M₂ it accepts too much: a word may use a cell of M₂ where the first automaton could not move. M₁ ∩ M₂ is contained in M₁ ∪ M₂, as Statement I.1.1 asks. | `Product` |
 | 24 | The extended automaton does not guess the next letter; it remembers the symbols popped since the last letter, and the next push or shift checks them | A pop does not see the next letter, so it cannot check its own cell. This takes more states than the paper's construction, but a deterministic automaton stays deterministic, up to one sink state. | `ExtendMatrix` |
@@ -46,28 +49,34 @@ that are not here.
 
 ## Not formalized here
 
-Complement, Statements I.1.2 and I.1.3, determinization (Theorem I.2.4),
-complexity (Sec. I.2.3), grammars (Sec. I.3), logic (Sec. I.4), and ω-words
+Statements I.1.2 and I.1.3, complexity (Sec. I.2.3), grammars (Sec. I.3), logic (Sec. I.4), and ω-words
 (Part II).
 
 ## Build
-Requires [elan](https://github.com/leanprover/elan). The versions of Lean and
-Mathlib are fixed by `lean-toolchain` and `lake-manifest.json`.
+Requires [elan](https://github.com/leanprover/elan), which installs the Lean
+version fixed by `lean-toolchain`. The revision of Mathlib is fixed by
+`lake-manifest.json`.
 
 ```sh
-lake update        # fetch Mathlib and write lake-manifest.json
-lake exe cache get # download the prebuilt Mathlib oleans (a few GB)
-lake build
+git clone https://github.com/lindaniele/OPL.git
+cd OPL
+lake exe cache get # download the prebuilt Mathlib files (a few GB)
+lake build         # check every proof
 ```
 
-If `lake update` pulls a Mathlib revision built for a different Lean release,
-align `lean-toolchain` with the one shipped by that revision.
+Do not run `lake update`: it moves Mathlib to its latest revision, which may
+not match the Lean version of `lean-toolchain`.
 
-To see the axioms a theorem depends on, add at the end of a file that imports it:
+To see the axioms a theorem depends on, write a file, for example `Axioms.lean`:
 
 ```lean
+import OPL
 #print axioms OPL.DetExtension.card_ge_of_det_ext
 ```
+
+and run `lake env lean Axioms.lean`. The main theorems depend only on
+`propext`, `Classical.choice` and `Quot.sound`, the standard axioms of Lean
+and Mathlib, never on `sorryAx`.
 
 ## btw, how is a proof done in Lean?
 

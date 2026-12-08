@@ -6,14 +6,13 @@
   This is the reduced file of the branch `core`: every statement here is
   proved. It keeps the correspondence between runs and supports
   (`accepts_iff_support`), "an accepted word is compatible"
-  (`accepts_compatible`), and intersection and union of Statement I.1.1
-  (`opl_inter`, `opl_union`).
+  (`accepts_compatible`), and intersection, union and complement of
+  Statement I.1.1 (`opl_inter`, `opl_union`, `opl_compl`, `opl_compl_total`).
 
-  On the branch `main` this file also has the complement (`opl_compl`,
-  `opl_compl_total`), the homomorphisms (`opl_hom`), and the nine statements
-  that are still open there: concatenation and star, Sec. I.3 (grammars) and
-  Sec. I.4 (logic). A name mentioned in a comment below and not found here
-  is on `main`.
+  On the branch `main` this file also has the homomorphisms (`opl_hom`) and
+  the nine statements that are still open there: concatenation and star,
+  Sec. I.3 (grammars) and Sec. I.4 (logic). A name mentioned in a comment
+  below and not found here is on `main`.
 -/
 import OPL.Automaton
 import OPL.RunSupport
@@ -21,6 +20,8 @@ import OPL.Forcing
 import OPL.Product
 import OPL.Union
 import OPL.ExtendMatrix
+import OPL.Determinization
+import OPL.Complement
 
 namespace OPL
 
@@ -35,6 +36,12 @@ these are Mathlib's on `Language α`, not redefined here: `L₁ + L₂` union,
 complement, `L₁ - L₂` difference, `Language.map f L` homomorphic image. the win
 isn't in the defs — those were five lines — but in the lemmas about `++`,
 `flatten` and `List.map` that come with them. -/
+
+/-- complement *relative* to the universe of the compatible words: the form in
+which the paper states the closure (`L₁max \ L₁`). -/
+-- L^max(M) ∖ L
+def Lcompl (Γ : OPAlphabet α) (L : Language α) : Language α :=
+  maxLang Γ - L
 
 /-- union of two matrices (sec. I.1).
 
@@ -236,5 +243,43 @@ theorem opl_union [Finite α] {Γ₁ Γ₂ : OPAlphabet α} (hc : Γ₁.Compatib
   -- extend both to M₁ ∪ M₂, then take the sum
   isOPL_union_same (isOPL_of_sub (sub_unionM_left Γ₁ Γ₂) h₁)
     (isOPL_of_sub (sub_unionM_right hc) h₂)
+
+/-! The universe of the complement, `maxLang Γ`, is itself an OPL over `Γ`:
+`isOPL_maxLang` (OPL/MaxLang.lean). The statement below needs, in addition
+to the determinization, that a deterministic automaton reads every
+compatible word to the end: `steps_of_compatible`, in the same file. -/
+
+/-- closure under complement, within the compatible words. In the paper it
+follows from the determinization (Theorem I.2.4).
+
+Proof: determinize (`detOPA`), then exchange final and non-final states
+(`complOPA`, `accepts_complOPA` in OPL/Complement.lean). No hypothesis on
+the alphabet. -/
+-- L OPL over M   ⟹   L^max(M) ∖ L OPL over M
+theorem opl_compl {Γ : OPAlphabet α} {L : Language α} (h : IsOPL Γ L) :
+    IsOPL Γ (Lcompl Γ L) := by
+  obtain ⟨Q, _, A, hG, hA⟩ := h  -- A: an OPA for L, with finitely many states
+  subst hG  -- M is the matrix of A
+  -- the automaton: determinize A, then exchange the final states
+  refine ⟨DetState Q, inferInstance, complOPA (detOPA A), rfl, fun w => ?_⟩
+  -- it accepts w  ⟺  w compatible and w ∉ L(Ã)  ⟺  w compatible and w ∉ L
+  rw [accepts_complOPA (detOPA_deterministic A), detOPA_equiv, ← hA]
+  exact Language.mem_sub _ _ _  -- which is w ∈ L^max ∖ L
+
+/-- if the matrix is total, the absolute complement is an OPL.
+
+Over a total matrix every word is compatible (`compatible_of_total`), so
+the complement within the compatible words is the complement. -/
+-- M total,  L OPL over M   ⟹   Σ* ∖ L OPL over M
+theorem opl_compl_total {Γ : OPAlphabet α} (ht : Γ.Total)
+    {L : Language α} (h : IsOPL Γ L) :
+    IsOPL Γ Lᶜ := by
+  have hL : Lᶜ = Lcompl Γ L := by  -- here Σ* ∖ L = L^max ∖ L
+    ext w  -- word by word
+    -- w ∉ L: w is compatible because M is total
+    exact ⟨fun hw => (Language.mem_sub _ _ _).mpr ⟨compatible_of_total ht w, hw⟩,
+      fun hw => ((Language.mem_sub _ _ _).mp hw).2⟩  -- w ∈ L^max ∖ L: in particular w ∉ L
+  rw [hL]
+  exact opl_compl h  -- the theorem above
 
 end OPL

@@ -11,6 +11,8 @@ import OPL.MaxLang
 import OPL.Product
 import OPL.Union
 import OPL.ExtendMatrix
+import OPL.Determinization
+import OPL.Complement
 import OPL.Statements
 import OPL.DetExtension
 import OPL.DetUpper

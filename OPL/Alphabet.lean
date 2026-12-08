@@ -109,6 +109,11 @@ abbrev OPAlphabet.equalPrec (G : OPAlphabet α) (a b : Option α) : Prop :=
 abbrev OPAlphabet.takes (G : OPAlphabet α) (a b : Option α) : Prop :=
   G.M a b = some .gt
 
+/-- Total (complete) matrix: no empty cell (Sec. I.1). -/
+-- M(a, b) ≠ ∅  for all a, b ∈ Σ ∪ {#}
+def OPAlphabet.Total (G : OPAlphabet α) : Prop :=
+  ∀ a b, (G.M a b).isSome
+
 /-- Inclusion between matrices, `M₁ ⊆ M₂` (Sec. I.1). -/
 def OPAlphabet.Sub (G₁ G₂ : OPAlphabet α) : Prop :=
   -- M₁ ⊆ M₂:  every defined cell of M₁ has the same relation in M₂
